@@ -23,10 +23,10 @@ button{font:inherit;font-weight:700;padding:14px 22px;border:0;border-radius:10p
 <h1>👑 King of the Hill: Slap Battle</h1>
 <div id="hud"><span id="s1"></span><span id="s2"></span><span id="s3"></span></div>
 <canvas id="c" width="840" height="840"></canvas>
-<p>Seisa kuldse 👑 mäe peal üksi ja vallutad selle, kui oled mäel 3 sekundit (ring täitub). Esimene, kes vallutab mäe 3 korda, võidab. Kui mäel on mitu tegelast, saavad kõik seal olijad vallutusaega juurde ja mäe vallutab see, kelle ring täitub esimesena. Mägi vahetub iga 18 sekundi tagant. Kui oled mäe perioodi lõpus mäel kõige kauem olnud, saad uuenduse. Robotid uuendusi ei saa! Alla kukkudes ärkad 2,5 s pärast uuesti. Kaardil: jää (sinine) on libe, roosad põrkurid paiskavad sind minema ja punane katkendjoon on serv. Liigu: nooleklahvid / WASD. Laks: tühik või klikk. Mäe otsas oled tugevam ja saad vähem tagasilööki, aga liigud aeglasemalt. Power-upid: ⚡ kiirus, 💪 tugevam laks, 🛡️ kilp, ❤️ +5 punkti.</p>
+<p>Seisa kuldse 👑 mäe peal üksi ja vallutad selle, kui oled mäel 3 sekundit (ring täitub). Esimene, kes vallutab mäe 10 korda, võidab. Kui mäel on mitu tegelast, saavad kõik seal olijad vallutusaega juurde ja mäe vallutab see, kelle ring täitub esimesena. Mägi vahetub iga 18 sekundi tagant. Kui oled mäe perioodi lõpus mäel kõige kauem olnud, saad uuenduse. Robotid uuendusi ei saa! Alla kukkudes ärkad 2,5 s pärast uuesti. Kaardil: jää (sinine) on libe, roosad põrkurid paiskavad sind minema ja punane katkendjoon on serv. Liigu: nooleklahvid / WASD. Laks: tühik või klikk. Mäe otsas oled tugevam ja saad vähem tagasilööki, aga liigud aeglasemalt. Power-upid: ⚡ kiirus, 💪 tugevam laks, 🛡️ kilp, ❤️ +5 punkti.</p>
 <div id="touch"><button id="bl">◀</button><button id="bu">▲</button><button id="bd">▼</button><button id="br">▶</button><button id="bs">👋</button></div>
 <script>
-const cv=document.getElementById('c'),g=cv.getContext('2d'),C=420,R=620,WIN=60,CAPT=3,NCAP=3;
+const cv=document.getElementById('c'),g=cv.getContext('2d'),C=420,R=620,WIN=60,CAPT=3,NCAP=10;
 const hills=[[0.5,320],[1.5,430],[2.5,320],[3.5,430],[4.5,320],[5.5,430]].map(([a,d])=>({x:C+Math.cos(a)*d,y:C+Math.sin(a)*d,r:46,p:a*3}));
 const rocks=[[0.2,200],[1.1,260],[2,180],[2.9,540],[3.2,220],[4,250],[4.9,540],[5.8,230],[1.9,540],[0.9,540],[3.9,540],[5.2,200]].map(([a,d])=>({x:C+Math.cos(a)*d,y:C+Math.sin(a)*d,r:26}));
 const ice=[[1.0,380,85],[3.0,380,85],[5.0,380,85]].map(([a,d,r])=>({x:C+Math.cos(a)*d,y:C+Math.sin(a)*d,r}));
@@ -174,66 +174,3 @@ reset();requestAnimationFrame(loop);
 </script>
 </body>
 </html>
-<!DOCTYPE html>
-<html lang="et">
-<head>
-<meta charset="utf-8">
-<title>King of the Hill: Slap Battle</title>
-<meta name="claude:search" content="King of the Hill Slap Battle on brauserimäng, kus mängija ja kolm robotit laksutavad üksteist ümmargusel areenil ja võitlevad kuldse mäe valduse pärast. Punkte saab mäe otsas üksi seistes, esimene 60 punktini võidab. Keskel on Kõpu tuletorn, areenil on power-upid. Sarnane Roblox Slap Battles mängule.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<style>
-:root{--bg:#f4f1ea;--fg:#1d1d1b;--panel:#fff;--void:#2b2b3a;--plat:#e8d9b0;--edge:#b08a4a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15151c;--fg:#f1efe8;--panel:#22222e;--void:#0b0b12;--plat:#5b5440;--edge:#8a7440}}
-:root[data-theme="dark"]{--bg:#15151c;--fg:#f1efe8;--panel:#22222e;--void:#0b0b12;--plat:#5b5440;--edge:#8a7440}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;padding:12px}
-h1{margin:4px 0;font-size:22px}
-#hud{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;font-weight:600;margin:4px 0 8px}
-canvas{width:100%;max-width:840px;height:auto;aspect-ratio:1;background:var(--void);border-radius:12px;touch-action:none}
-p{max-width:840px;text-align:center;font-size:14px;opacity:.8;margin:8px 0}
-#touch{display:flex;gap:10px;margin-top:6px}
-button{font:inherit;font-weight:700;padding:14px 22px;border:0;border-radius:10px;background:var(--panel);color:var(--fg);box-shadow:0 1px 4px #0003}
-</style>
-</head>
-<body>
-<h1>👑 King of the Hill: Slap Battle</h1>
-<div id="hud"><span id="s1"></span><span id="s2"></span><span id="s3"></span></div>
-<canvas id="c" width="840" height="840"></canvas>
-<p>Seisa kuldse 👑 mäe peal üksi ja vallutad selle, kui oled mäel 3 sekundit (ring täitub). Esimene, kes vallutab mäe 10 korda, võidab. Kui mäel on mitu tegelast, saavad kõik seal olijad vallutusaega juurde ja mäe vallutab see, kelle ring täitub esimesena. Mägi vahetub iga 18 sekundi tagant. Kui oled mäe perioodi lõpus mäel kõige kauem olnud, saad uuenduse. Robotid uuendusi ei saa! Alla kukkudes ärkad 2,5 s pärast uuesti. Kaardil: jää (sinine) on libe, roosad põrkurid paiskavad sind minema ja punane katkendjoon on serv. Liigu: nooleklahvid / WASD. Laks: tühik või klikk. Mäe otsas oled tugevam ja saad vähem tagasilööki, aga liigud aeglasemalt. Power-upid: ⚡ kiirus, 💪 tugevam laks, 🛡️ kilp, ❤️ +5 punkti.</p>
-<div id="touch"><button id="bl">◀</button><button id="bu">▲</button><button id="bd">▼</button><button id="br">▶</button><button id="bs">👋</button></div>
-<script>
-const cv=document.getElementById('c'),g=cv.getContext('2d'),C=420,R=620,WIN=60,CAPT=3,NCAP=10;
-const hills=[[0.5,320],[1.5,430],[2.5,320],[3.5,430],[4.5,320],[5.5,430]].map(([a,d])=>({x:C+Math.cos(a)*d,y:C+Math.sin(a)*d,r:46,p:a*3}));
-const rocks=[[0.2,200],[1.1,260],[2,180],[2.9,540],[3.2,220],[4,250],[4.9,540],[5.8,230],[1.9,540],[0.9,540],[3.9,540],[5.2,200]].map(([a,d])=>({x:C+Math.cos(a)*d,y:C+Math.sin(a)*d,r:26}));
-const ice=[[1.0,380,85],[3.0,380,85],[5.0,380,85]].map(([a,d,r])=>({x:C+Math.cos(a)*d,y:C+Math.sin(a)*d,r}));
-const bumps=[[0,110],[1.57,110],[3.14,110],[4.71,110],[1.0,555],[3.0,555],[5.0,555]].map(([a,d])=>({x:C+Math.cos(a)*d,y:C+Math.sin(a)*d,r:22}));
-const tufts=Array.from({length:140},(_,i)=>{const a=i*2.399,d=Math.sqrt((i+1)/140)*(R-40);return{x:C+Math.cos(a)*d,y:C+Math.sin(a)*d}});
-const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const cols=['#2f7de1','#e0533d','#2da44e','#9b59b6','#e67e22','#16a5a5','#d6336c'],names=['Sina','Punane','Roheline','Lilla','Oranž','Türkiis','Roosa'];
-let keys={},E,P,over,winner,holder,ah,ht,ban,choosing=null,note=null,cam={x:C,y:C},fx=[],pw=[],pt=4,buff={speed:0,power:0,shield:0};
-function mk(i){const a=1.57+i*0.8976;return{x:C+Math.cos(a)*420,y:C+Math.sin(a)*420,vx:0,vy:0,fa:0,cd:0,sw:0,dmg:0,fall:0,i,bot:i>0,s:0,alive:true,rs:0,h:0,u:{rng:1,pow:1,spd:1,cdm:1,def:1,sc:1},nu:5}}
-function reset(){E=[0,1,2,3,4,5,6].map(mk);P=E[0];cam.x=P.x;cam.y=P.y;over=false;winner=null;holder=null;choosing=null;ah=0;ht=18;ban=1.5;fx=[];pw=[];pt=4;buff={speed:0,power:0,shield:0}}
-function hud(){s1.textContent='👑 Sina: '+(P.caps||0)+'/'+NCAP+' vallutust ('+Math.floor((P.cp||0)/CAPT*100)+'%) · hoiad mäge '+(P.hold||0).toFixed(1)+'s';s2.textContent=E.slice(1).map(b=>names[b.i]+' '+(b.caps||0)+'/'+NCAP).join(' · ');s3.textContent='Mägi vahetub: '+Math.ceil(ht)+'s'}
-const UP=[{k:'rng',m:1.2,n:'Pikem käsi',d:'+20% laksu ulatus',i:'📏'},{k:'pow',m:1.25,n:'Raske laks',d:'+25% tagasilöök',i:'💥'},{k:'spd',m:1.2,n:'Kiired jalad',d:'+20% kiirus',i:'👟'},{k:'cdm',m:0.8,n:'Kiire käsi',d:'−20% laksu ooteaeg',i:'⚡'},{k:'def',m:0.8,n:'Raudne keha',d:'−20% saadud tagasilööki',i:'🛡️'},{k:'sc',m:1.2,n:'Mäekuningas',d:'+20% punkte mäelt',i:'👑'}];
-const PR=['sc','spd','pow','rng','cdm','def'];
-function endHill(){
-  let best=null;for(const e of E)if((e.hold||0)>2&&(!best||e.hold>best.hold))best=e;
-  if(best===P)choosing=pick3();else if(best)note={t:names[best.i]+' hoidis mäge kõige kauem',l:2.5};
-  E.forEach(e=>e.hold=0);
-  ht=18;ah=(ah+1+Math.random()*(hills.length-2)|0)%hills.length;ban=1.5;
-}
-function pick3(){return UP.slice().sort(()=>Math.random()-.5).slice(0,3)}
-function choose(i){if(!choosing)return;const u=choosing[i];P.u[u.k]*=u.m;P.ups=(P.ups||0)+1;choosing=null;fx.push({x:P.x,y:P.y,l:0.3,txt:u.n+'!'})}
-function hill(e){return hills.some(h=>Math.hypot(e.x-h.x,e.y-h.y)<h.r)}
-function slap(a,ts){
-  if(a.cd>0||a.fall||!a.alive)return;a.cd=(a.bot?0.95:0.45)*a.u.cdm;a.sw=0.15;
-  for(const t of ts){if(t===a||t.fall||!t.alive)continue;
-    const dx=t.x-a.x,dy=t.y-a.y,d=Math.hypot(dx,dy);if(d>62*a.u.rng||d<1)continue;
-    let da=Math.atan2(dy,dx)-a.fa;da=Math.atan2(Math.sin(da),Math.cos(da));
-    if(Math.abs(da)>1.1)continue;
-    const f=(300+t.dmg*50)*(a===P&&buff.power>0?1.7:1)*(t===P&&buff.shield>0?0.3:1)*(hill(a)?1.3:1)*(hill(t)?0.6:1)*a.u.pow*t.u.def;
-    t.vx+=dx/d*f;t.vy+=dy/d*f;t.dmg++;fx.push({x:t.x,y:t.y,l:0.3,txt:'SLAP!'})}
-}
-function col(e,X,Y,m){const dx=e.x-X,dy=e.y-Y,d=Math.hypot(dx,dy)||1;if(d<m){const nx=dx/d,ny=dy/d;e.x=X+nx*m;e.y=Y+ny*m;const v=e.vx*nx+e.vy*ny;if(v<0){e.vx-=1.6*v*nx;e.vy-=1.6*v*ny}}}
-function onIce(e){return ice.some(i=>Math.hypot(e.x-i.x,e.y-i.y)<i.r)}
-function bump(e,X,Y,m){const dx=e.x-X,dy=e.y-Y,d=Math.hypot(dx,dy)||1;if(d<m){const nx=dx/d
