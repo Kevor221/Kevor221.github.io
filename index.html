@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<title>King of the Hill: Slap Battle</title>
+<meta name="claude:search" content="King of the Hill Slap Battle on brauserimäng, kus mängija ja kolm robotit laksutavad üksteist ümmargusel areenil ja võitlevad kuldse mäe valduse pärast. Punkte saab mäe otsas üksi seistes, esimene 60 punktini võidab. Keskel on Kõpu tuletorn, areenil on power-upid. Sarnane Roblox Slap Battles mängule.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f1ea;--fg:#1d1d1b;--panel:#fff;--void:#2b2b3a;--plat:#e8d9b0;--edge:#b08a4a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15151c;--fg:#f1efe8;--panel:#22222e;--void:#0b0b12;--plat:#5b5440;--edge:#8a7440}}
+:root[data-theme="dark"]{--bg:#15151c;--fg:#f1efe8;--panel:#22222e;--void:#0b0b12;--plat:#5b5440;--edge:#8a7440}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;padding:12px}
+h1{margin:4px 0;font-size:22px}
+#hud{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;font-weight:600;margin:4px 0 8px}
+canvas{width:100%;max-width:840px;height:auto;aspect-ratio:1;background:var(--void);border-radius:12px;touch-action:none}
+p{max-width:840px;text-align:center;font-size:14px;opacity:.8;margin:8px 0}
+#touch{display:flex;gap:10px;margin-top:6px}
+button{font:inherit;font-weight:700;padding:14px 22px;border:0;border-radius:10px;background:var(--panel);color:var(--fg);box-shadow:0 1px 4px #0003}
+</style>
+</head>
+<body>
+<h1>👑 King of the Hill: Slap Battle</h1>
+<div id="hud"><span id="s1"></span><span id="s2"></span><span id="s3"></span></div>
+<canvas id="c" width="840" height="840"></canvas>
+<p>Seisa kuldse 👑 mäe peal üksi ja vallutad selle, kui oled mäel 3 sekundit (ring täitub). Esimene, kes vallutab mäe 3 korda, võidab. Kui mäel on mitu tegelast, saavad kõik seal olijad vallutusaega juurde ja mäe vallutab see, kelle ring täitub esimesena. Mägi vahetub iga 18 sekundi tagant. Kui oled mäe perioodi lõpus mäel kõige kauem olnud, saad uuenduse. Robotid uuendusi ei saa! Alla kukkudes ärkad 2,5 s pärast uuesti. Kaardil: jää (sinine) on libe, roosad põrkurid paiskavad sind minema ja punane katkendjoon on serv. Liigu: nooleklahvid / WASD. Laks: tühik või klikk. Mäe otsas oled tugevam ja saad vähem tagasilööki, aga liigud aeglasemalt. Power-upid: ⚡ kiirus, 💪 tugevam laks, 🛡️ kilp, ❤️ +5 punkti.</p>
+<div id="touch"><button id="bl">◀</button><button id="bu">▲</button><button id="bd">▼</button><button id="br">▶</button><button id="bs">👋</button></div>
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d'),C=420,R=620,WIN=60,CAPT=3,NCAP=3;
+const hills=[[0.5,320],[1.5,430],[2.5,320],[3.5,430],[4.5,320],[5.5,430]].map(([a,d])=>({x:C+Math.cos(a)*d,y:C+Math.sin(a)*d,r:46,p:a*3}));
+const rocks=[[0.2,200],[1.1,260],[2,180],[2.9,540],[3.2,220],[4,250],[4.9,540],[5.8,230],[1.9,540],[0.9,540],[3.9,540],[5.2,200]].map(([a,d])=>({x:C+Math.cos(a)*d,y:C+Math.sin(a)*d,r:26}));
+const ice=[[1.0,380,85],[3.0,380,85],[5.0,380,85]].map(([a,d,r])=>({x:C+Math.cos(a)*d,y:C+Math.sin(a)*d,r}));
+const bumps=[[0,110],[1.57,110],[3.14,110],[4.71,110],[1.0,555],[3.0,555],[5.0,555]].map(([a,d])=>({x:C+Math.cos(a)*d,y:C+Math.sin(a)*d,r:22}));
+const tufts=Array.from({length:140},(_,i)=>{const a=i*2.399,d=Math.sqrt((i+1)/140)*(R-40);return{x:C+Math.cos(a)*d,y:C+Math.sin(a)*d}});
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const cols=['#2f7de1','#e0533d','#2da44e','#9b59b6','#e67e22','#16a5a5','#d6336c'],names=['Sina','Punane','Roheline','Lilla','Oranž','Türkiis','Roosa'];
+let keys={},E,P,over,winner,holder,ah,ht,ban,choosing=null,note=null,cam={x:C,y:C},fx=[],pw=[],pt=4,buff={speed:0,power:0,shield:0};
+function mk(i){const a=1.57+i*0.8976;return{x:C+Math.cos(a)*420,y:C+Math.sin(a)*420,vx:0,vy:0,fa:0,cd:0,sw:0,dmg:0,fall:0,i,bot:i>0,s:0,alive:true,rs:0,h:0,u:{rng:1,pow:1,spd:1,cdm:1,def:1,sc:1},nu:5}}
+function reset(){E=[0,1,2,3,4,5,6].map(mk);P=E[0];cam.x=P.x;cam.y=P.y;over=false;winner=null;holder=null;choosing=null;ah=0;ht=18;ban=1.5;fx=[];pw=[];pt=4;buff={speed:0,power:0,shield:0}}
+function hud(){s1.textContent='👑 Sina: '+(P.caps||0)+'/'+NCAP+' vallutust ('+Math.floor((P.cp||0)/CAPT*100)+'%) · hoiad mäge '+(P.hold||0).toFixed(1)+'s';s2.textContent=E.slice(1).map(b=>names[b.i]+' '+(b.caps||0)+'/'+NCAP).join(' · ');s3.textContent='Mägi vahetub: '+Math.ceil(ht)+'s'}
+const UP=[{k:'rng',m:1.2,n:'Pikem käsi',d:'+20% laksu ulatus',i:'📏'},{k:'pow',m:1.25,n:'Raske laks',d:'+25% tagasilöök',i:'💥'},{k:'spd',m:1.2,n:'Kiired jalad',d:'+20% kiirus',i:'👟'},{k:'cdm',m:0.8,n:'Kiire käsi',d:'−20% laksu ooteaeg',i:'⚡'},{k:'def',m:0.8,n:'Raudne keha',d:'−20% saadud tagasilööki',i:'🛡️'},{k:'sc',m:1.2,n:'Mäekuningas',d:'+20% punkte mäelt',i:'👑'}];
+const PR=['sc','spd','pow','rng','cdm','def'];
+function endHill(){
+  let best=null;for(const e of E)if((e.hold||0)>2&&(!best||e.hold>best.hold))best=e;
+  if(best===P)choosing=pick3();else if(best)note={t:names[best.i]+' hoidis mäge kõige kauem',l:2.5};
+  E.forEach(e=>e.hold=0);
+  ht=18;ah=(ah+1+Math.random()*(hills.length-2)|0)%hills.length;ban=1.5;
+}
+function pick3(){return UP.slice().sort(()=>Math.random()-.5).slice(0,3)}
+function choose(i){if(!choosing)return;const u=choosing[i];P.u[u.k]*=u.m;P.ups=(P.ups||0)+1;choosing=null;fx.push({x:P.x,y:P.y,l:0.3,txt:u.n+'!'})}
+function hill(e){return hills.some(h=>Math.hypot(e.x-h.x,e.y-h.y)<h.r)}
+function slap(a,ts){
+  if(a.cd>0||a.fall||!a.alive)return;a.cd=(a.bot?0.95:0.45)*a.u.cdm;a.sw=0.15;
+  for(const t of ts){if(t===a||t.fall||!t.alive)continue;
+    const dx=t.x-a.x,dy=t.y-a.y,d=Math.hypot(dx,dy);if(d>62*a.u.rng||d<1)continue;
+    let da=Math.atan2(dy,dx)-a.fa;da=Math.atan2(Math.sin(da),Math.cos(da));
+    if(Math.abs(da)>1.1)continue;
+    const f=(300+t.dmg*50)*(a===P&&buff.power>0?1.7:1)*(t===P&&buff.shield>0?0.3:1)*(hill(a)?1.3:1)*(hill(t)?0.6:1)*a.u.pow*t.u.def;
+    t.vx+=dx/d*f;t.vy+=dy/d*f;t.dmg++;fx.push({x:t.x,y:t.y,l:0.3,txt:'SLAP!'})}
+}
+function col(e,X,Y,m){const dx=e.x-X,dy=e.y-Y,d=Math.hypot(dx,dy)||1;if(d<m){const nx=dx/d,ny=dy/d;e.x=X+nx*m;e.y=Y+ny*m;const v=e.vx*nx+e.vy*ny;if(v<0){e.vx-=1.6*v*nx;e.vy-=1.6*v*ny}}}
+function onIce(e){return ice.some(i=>Math.hypot(e.x-i.x,e.y-i.y)<i.r)}
+function bump(e,X,Y,m){const dx=e.x-X,dy=e.y-Y,d=Math.hypot(dx,dy)||1;if(d<m){const nx=dx/d,ny=dy/d;e.x=X+nx*m;e.y=Y+ny*m;const s=Math.max(Math.hypot(e.vx,e.vy)*1.1,560);e.vx=nx*s;e.vy=ny*s;fx.push({x:e.x,y:e.y,l:0.3,txt:'BOING!'})}}
+function lh(e){col(e,C,C,40);for(const r of rocks)col(e,r.x,r.y,r.r+17);for(const b of bumps)bump(e,b.x,b.y,b.r+17)}
+function step(e,dt){
+  e.cd-=dt;e.sw-=dt;e.x+=e.vx*dt;e.y+=e.vy*dt;const k=Math.pow(onIce(e)?.25:.03,dt);e.vx*=k;e.vy*=k;
+  if(!e.fall&&Math.hypot(e.x-C,e.y-C)>R)e.fall=0.8;
+  if(e.fall)e.fall-=dt;else lh(e);
+  e.h+=((hill(e)?1:0)-e.h)*Math.min(1,dt*8);
+}
+function powers(dt){
+  for(const k in buff)buff[k]=Math.max(0,buff[k]-dt);
+  pt-=dt;
+  if(pt<=0&&pw.length<6){pt=5;const a=Math.random()*6.28,r=80+Math.random()*460;pw.push({x:C+Math.cos(a)*r,y:C+Math.sin(a)*r,t:['speed','power','shield','life'][Math.random()*4|0],l:12})}
+  for(const p of pw){p.l-=dt;if(P.alive&&!P.fall&&Math.hypot(P.x-p.x,P.y-p.y)<28){p.l=0;if(p.t==='life')P.s+=5;else buff[p.t]=8;fx.push({x:P.x,y:P.y,l:0.3,txt:'POWER-UP!'})}}
+  pw=pw.filter(p=>p.l>0);
+}
+function update(dt){
+  powers(dt);ban-=dt;if(note){note.l-=dt;if(note.l<=0)note=null}ht-=dt;
+  if(ht<=0)endHill();
+  let mx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),my=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
+  if(P.alive&&!P.fall&&(mx||my)){const l=Math.hypot(mx,my),sp=(buff.speed>0?1.7:1)*(hill(P)?0.65:1)*P.u.spd;P.vx+=mx/l*900*sp*dt;P.vy+=my/l*900*sp*dt;P.fa=Math.atan2(my,mx)}
+  if(keys[' '])slap(P,E);
+  const H=hills[ah];
+  for(const b of E){if(!b.bot||!b.alive||b.fall)continue;
+    let en=null,ed=1e9,bs=1e9;for(const o of E){if(o===b||!o.alive||o.fall)continue;const d=Math.hypot(o.x-b.x,o.y-b.y),sc=d-o.dmg*15-(o===holder?90:0)-(Math.hypot(o.x-H.x,o.y-H.y)<H.r+8?70:0)-(Math.hypot(o.x-C,o.y-C)>R-110?50:0);if(sc<bs){bs=sc;ed=d;en=o}}
+    const onH=Math.hypot(b.x-H.x,b.y-H.y)<H.r*.6;let tx=H.x,ty=H.y,mv=!onH;
+    const eh=en&&Math.hypot(en.x-H.x,en.y-H.y)<H.r+8,bh=Math.hypot(b.x-H.x,b.y-H.y);if(en&&(ed<70||(eh&&bh<400)||(onH&&ed<95))){tx=en.x+en.vx*.18;ty=en.y+en.vy*.18;mv=ed>40}
+    const dx=tx-b.x,dy=ty-b.y,d=Math.hypot(dx,dy)||1;const ta=Math.atan2(dy,dx);let dA=ta-b.fa;dA=Math.atan2(Math.sin(dA),Math.cos(dA));b.fa+=dA*Math.min(1,dt*4.5);
+    const cx=C-b.x,cy=C-b.y,cd=Math.hypot(cx,cy);
+    if(cd>R-60){b.vx+=cx/cd*800*dt;b.vy+=cy/cd*800*dt}else if(mv){const bsp=420*b.u.spd*(hill(b)?0.8:1);b.vx+=dx/d*bsp*dt;b.vy+=dy/d*bsp*dt}
+    if(en&&ed<58*b.u.rng&&Math.random()<dt*3)slap(b,E);
+  }
+  for(const e of E){
+    if(e.alive){step(e,dt);if(e.fall<=0&&Math.hypot(e.x-C,e.y-C)>R){e.alive=false;e.rs=2.5}}
+    else{e.rs-=dt;if(e.rs<=0){const a=Math.random()*6.28;Object.assign(e,{x:C+Math.cos(a)*400,y:C+Math.sin(a)*400,vx:0,vy:0,fall:0,dmg:0,cd:1,alive:true,h:0})}}
+  }
+  const on=E.filter(e=>e.alive&&!e.fall&&Math.hypot(e.x-H.x,e.y-H.y)<H.r);
+  holder=on.length?on.reduce((a,b)=>(b.cp||0)>(a.cp||0)?b:a):null;
+  for(const e of E)if(!on.includes(e))e.cp=Math.max(0,(e.cp||0)-dt*0.5);
+  for(const e of on){e.s+=dt*e.u.sc;e.cp=(e.cp||0)+dt*e.u.sc;e.hold=(e.hold||0)+dt}
+  const wn=on.find(e=>e.cp>=CAPT);if(wn){holder=wn;E.forEach(e=>e.cp=0);holder.caps=(holder.caps||0)+1;fx.push({x:holder.x,y:holder.y,l:0.3,txt:'VALLUTATUD!'});if(holder.caps>=NCAP){over=true;winner=holder}else endHill()}
+  for(const b of E)if(false){b.nu+=12;const u=UP[Math.random()*UP.length|0];b.u[u.k]*=Math.pow(u.m,0.5);b.ups=(b.ups||0)+1;note={t:names[b.i]+' valis: '+u.n+' '+u.i,l:2.5};fx.push({x:b.x,y:b.y,l:0.3,txt:'UPGRADE!'})}
+  
+  fx.forEach(f=>f.l-=dt);fx=fx.filter(f=>f.l>0);
+}
+function blob(h,k,ox,oy){g.beginPath();for(let j=0;j<=40;j++){const a=j/40*6.283,rr=h.r*k*(1+.07*Math.sin(3*a+h.p)+.04*Math.sin(5*a+2*h.p)),x=h.x+ox+Math.cos(a)*rr,y=h.y+oy+Math.sin(a)*rr;j?g.lineTo(x,y):g.moveTo(x,y)}g.closePath()}
+function drawHill(h){
+  g.fillStyle='rgba(0,0,0,.25)';blob(h,1.04,7,9);g.fill();
+  const hc=['#6f8a4a','#8b9a62','#a3a088','#c4c0b2'];
+  [1,.78,.56,.36].forEach((k,i)=>{blob(h,k,-(1-k)*12,-(1-k)*14);g.fillStyle=hc[i];g.fill();g.strokeStyle='rgba(40,40,20,.35)';g.lineWidth=1.5;g.stroke()});
+  const x=h.x-6,y=h.y-10;
+  g.fillStyle='#7d786b';g.beginPath();g.moveTo(x-16,y+10);g.lineTo(x,y-22);g.lineTo(x+16,y+10);g.closePath();g.fill();
+  g.fillStyle='#5f5b50';g.beginPath();g.moveTo(x,y-22);g.lineTo(x+16,y+10);g.lineTo(x+3,y+10);g.closePath();g.fill();
+  g.fillStyle='#fff';g.beginPath();g.moveTo(x-6,y-9);g.lineTo(x,y-22);g.lineTo(x+6,y-9);g.lineTo(x+2,y-12);g.lineTo(x-1,y-8);g.lineTo(x-3,y-12);g.closePath();g.fill();
+}
+function draw(){
+  const now=performance.now();g.clearRect(0,0,840,840);g.save();g.translate(420-cam.x,420-cam.y);
+  g.fillStyle=css('--edge');g.beginPath();g.arc(C,C+8,R,0,7);g.fill();
+  g.fillStyle=css('--plat');g.beginPath();g.arc(C,C,R,0,7);g.fill();
+  g.strokeStyle='rgba(0,0,0,.07)';g.lineWidth=6;[.35,.65].forEach(k=>{g.beginPath();g.arc(C,C,R*k,0,7);g.stroke()});
+  g.strokeStyle='rgba(70,110,40,.55)';g.lineWidth=2;tufts.forEach(t=>{g.beginPath();g.moveTo(t.x-4,t.y+3);g.lineTo(t.x-1,t.y-4);g.moveTo(t.x,t.y+3);g.lineTo(t.x+1,t.y-6);g.moveTo(t.x+4,t.y+3);g.lineTo(t.x+2,t.y-3);g.stroke()});
+  g.textAlign='center';ice.forEach(i=>{g.fillStyle='rgba(170,220,245,.8)';g.beginPath();g.arc(i.x,i.y,i.r,0,7);g.fill();g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=3;g.stroke();g.fillStyle='rgba(255,255,255,.5)';g.beginPath();g.ellipse(i.x-i.r*.3,i.y-i.r*.3,i.r*.35,i.r*.15,-.6,0,7);g.fill();g.font='24px serif';g.fillStyle='#fff';g.fillText('❄️',i.x,i.y+8)});
+  g.strokeStyle='rgba(200,60,40,.55)';g.lineWidth=6;g.setLineDash([16,12]);g.beginPath();g.arc(C,C,R-10,0,7);g.stroke();g.setLineDash([]);
+  hills.forEach(drawHill);
+  rocks.forEach(r=>{g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.arc(r.x+4,r.y+6,r.r,0,7);g.fill();g.fillStyle='#8a8578';g.beginPath();g.arc(r.x,r.y,r.r,0,7);g.fill();g.fillStyle='#a8a396';g.beginPath();g.arc(r.x-5,r.y-6,r.r*.6,0,7);g.fill()});
+  const H=hills[ah];
+  bumps.forEach(b=>{const pu=1+Math.sin(now/250+b.x)*.06;g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.arc(b.x+4,b.y+6,b.r*pu,0,7);g.fill();g.fillStyle='#e8467c';g.beginPath();g.arc(b.x,b.y,b.r*pu,0,7);g.fill();g.fillStyle='#ff8fb3';g.beginPath();g.arc(b.x,b.y,b.r*.62*pu,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(b.x,b.y,b.r*pu,0,7);g.stroke()});
+  if(holder){g.strokeStyle='#fff';g.lineWidth=10;g.beginPath();g.arc(H.x,H.y,H.r+18,-1.57,-1.57+6.283*Math.min(1,(holder.cp||0)/CAPT));g.stroke()}
+  g.strokeStyle=holder?cols[holder.i]:'#ffd23f';g.lineWidth=5+Math.sin(now/150)*1.5;g.setLineDash([12,8]);g.beginPath();g.arc(H.x,H.y,H.r+6,0,7);g.stroke();g.setLineDash([]);
+  g.textAlign='center';g.font='30px serif';g.fillText('👑',H.x,H.y-H.r-12);
+  g.save();g.translate(C,C);g.rotate(now/900);const gr=g.createLinearGradient(0,0,R,0);gr.addColorStop(0,'rgba(255,230,120,.5)');gr.addColorStop(1,'rgba(255,230,120,0)');g.fillStyle=gr;g.beginPath();g.moveTo(0,0);g.arc(0,0,R,-0.18,0.18);g.closePath();g.fill();g.restore();
+  g.fillStyle='#8d8a80';for(let i=0;i<4;i++){g.save();g.translate(C,C);g.rotate(i*Math.PI/2+Math.PI/4);g.fillRect(14,-6,16,12);g.restore()}
+  g.fillStyle='#e9e6dc';g.beginPath();g.arc(C,C,22,0,7);g.fill();g.fillStyle='#c0392b';g.beginPath();g.arc(C,C,11,0,7);g.fill();g.fillStyle='#ffe066';g.beginPath();g.arc(C,C,5,0,7);g.fill();
+  g.fillStyle=css('--fg');g.globalAlpha=.6;g.font='12px sans-serif';g.fillText('Kõpu tuletorn, Hiiumaa',C,C+R-12);g.globalAlpha=1;
+  const ic={speed:'⚡',power:'💪',shield:'🛡️',life:'❤️'};
+  for(const p of pw){if(p.l<3&&Math.floor(p.l*5)%2)continue;g.font='26px serif';g.fillText(ic[p.t],p.x,p.y+9+Math.sin(now/200)*3)}
+  for(const e of E){
+    if(!e.alive)continue;
+    const s=e.fall?Math.max(e.fall/0.8,0.05):1;
+    g.save();g.translate(e.x,e.y);const hs=s*(1+e.h*0.2);g.scale(hs,hs);
+    g.fillStyle=cols[e.i];g.beginPath();g.arc(0,0,17,0,7);g.fill();
+    g.fillStyle='#fff';g.beginPath();g.arc(Math.cos(e.fa)*8-3,Math.sin(e.fa)*8-3,4,0,7);g.arc(Math.cos(e.fa)*8+5,Math.sin(e.fa)*8-3,4,0,7);g.fill();
+    if(e.sw>0){g.rotate(e.fa);g.font='28px serif';g.fillText('👋',18,10)}
+    g.restore();
+    g.fillStyle='#fff';g.font='bold 12px sans-serif';g.textAlign='center';g.fillText(names[e.i]+(e.dmg?' x'+e.dmg:'')+(e.ups?' ⬆'+e.ups:''),e.x,e.y-26);
+  }
+  g.font='bold 16px sans-serif';g.fillStyle='#ffd23f';
+  fx.forEach(f=>g.fillText(f.txt,f.x,f.y-30-(0.3-f.l)*60));
+  if(buff.shield>0&&P.alive){g.strokeStyle='#4cc9f0';g.lineWidth=3;g.beginPath();g.arc(P.x,P.y,23,0,7);g.stroke()}
+  g.restore();
+  {const mx=770,my=70,k=60/R;g.fillStyle='rgba(0,0,0,.5)';g.beginPath();g.arc(mx,my,62,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=1;g.stroke();hills.forEach((h,i)=>{g.fillStyle=i===ah?'#ffd23f':'#6f8a4a';g.beginPath();g.arc(mx+(h.x-C)*k,my+(h.y-C)*k,i===ah?5:3,0,7);g.fill()});E.forEach(e=>{if(!e.alive)return;g.fillStyle=cols[e.i];g.beginPath();g.arc(mx+(e.x-C)*k,my+(e.y-C)*k,e.i?3:4,0,7);g.fill()})}
+  let by=22;g.textAlign='left';g.font='bold 14px sans-serif';g.fillStyle='#fff';const nm={speed:'⚡ Kiirus',power:'💪 Tugev laks',shield:'🛡️ Kilp'};for(const k in nm)if(buff[k]>0){g.fillText(nm[k]+' '+buff[k].toFixed(1)+'s',10,by);by+=18}
+  g.textAlign='center';
+  if(note){g.fillStyle='#fff';g.font='bold 20px sans-serif';g.textAlign='center';g.fillText('⬆ '+note.t,C,140)}
+  if(!P.alive){g.fillStyle='#fff';g.font='bold 22px sans-serif';g.fillText('Kukkusid! Ärkad '+Math.max(0,P.rs).toFixed(1)+'s pärast',C,60)}
+  if(ban>0&&!over){g.fillStyle='#ffd23f';g.font='bold 30px sans-serif';g.fillText('Uus mägi! 👑',C,100)}
+  if(choosing){g.fillStyle='#000b';g.fillRect(0,0,840,840);g.textAlign='center';g.fillStyle='#ffd23f';g.font='bold 34px sans-serif';g.fillText('⬆ Uuendus! Hoidsid mäge kaua',C,200);g.fillStyle='#fff';g.font='18px sans-serif';g.fillText('Vali üks (klikk või klahv 1, 2, 3)',C,235);
+    choosing.forEach((u,i)=>{const x=50+i*255;g.fillStyle='#2b2b3d';g.fillRect(x,290,230,280);g.strokeStyle='#ffd23f';g.lineWidth=3;g.strokeRect(x,290,230,280);g.fillStyle='#fff';g.font='64px serif';g.fillText(u.i,x+115,380);g.font='bold 22px sans-serif';g.fillText(u.n,x+115,440);g.font='16px sans-serif';g.fillText(u.d,x+115,475);g.fillStyle='#ffd23f';g.fillText('['+(i+1)+']',x+115,540)})}
+  if(over){g.fillStyle='#000a';g.fillRect(0,0,840,840);g.fillStyle='#fff';g.font='bold 40px sans-serif';
+    g.fillText(winner===P?'Sa võitsid! 👑':names[winner.i]+' võitis!',C,380);
+    g.font='20px sans-serif';g.fillText('Vajuta Enter või puuduta ekraani, et uuesti mängida',C,430)}
+}
+let last=performance.now();
+function loop(n){const dt=Math.min((n-last)/1000,.05);last=n;if(!over&&!choosing)update(dt);if(P.alive){cam.x+=(P.x-cam.x)*Math.min(1,dt*8);cam.y+=(P.y-cam.y)*Math.min(1,dt*8)}hud();draw();requestAnimationFrame(loop)}
+addEventListener('keydown',e=>{keys[e.key.length>1?e.key:e.key.toLowerCase()]=true;if(e.key===' '||e.key.startsWith('Arrow'))e.preventDefault();if(over&&e.key==='Enter')reset();if(choosing&&'123'.includes(e.key))choose(+e.key-1)});
+addEventListener('keyup',e=>keys[e.key.length>1?e.key:e.key.toLowerCase()]=false);
+cv.addEventListener('pointerdown',e=>{if(choosing){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*840/r.width,y=(e.clientY-r.top)*840/r.height,i=Math.floor((x-50)/255);if(y>290&&y<570&&i>=0&&i<3&&x-50-i*255<230)choose(i);return}if(over)reset();else slap(P,E)});
+const map={bl:'ArrowLeft',bu:'ArrowUp',bd:'ArrowDown',br:'ArrowRight',bs:' '};
+for(const id in map){const b=document.getElementById(id);
+  b.addEventListener('pointerdown',e=>{e.preventDefault();keys[map[id]]=true;if(over)reset()});
+  ['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>keys[map[id]]=false))}
+reset();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
